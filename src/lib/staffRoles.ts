@@ -146,7 +146,9 @@ const ROUTES: RouteRule[] = [
   },
   { prefix: '/soporte', section: 'soporte', action: 'view' },
   { prefix: '/reportes', section: 'reportes', action: 'view' },
-  { prefix: '/config', section: 'configuracion', action: 'view' },
+  // Cuentas de depósito, comisión del técnico y recargos viven en Configuración
+  // y el backend los guarda con finanzas editar.
+  { prefix: '/config', section: 'configuracion', action: 'view', alsoEdit: ['finanzas'] },
   { prefix: '/equipo', section: 'equipo', action: 'edit' },
 ];
 

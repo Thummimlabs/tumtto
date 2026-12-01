@@ -100,6 +100,17 @@ describe('rutas', () => {
     });
     expect(canAccessPath(none, '/revision-pagos')).toBe(false);
   });
+  test('configuración admite finanzas editar (cuentas de depósito, comisión, recargos)', () => {
+    const fin = parseMyPermissions({
+      admin_role: 'finanzas',
+      permissions: {
+        finanzas: { view: true, edit: true },
+        configuracion: { view: false, edit: false },
+      },
+    });
+    expect(canAccessPath(fin, '/config')).toBe(true);
+    expect(canAccessPath(soporte, '/config')).toBe(false);
+  });
   test('técnicos admite kyc editar (onboarding revisa KYC)', () => {
     const onboarding = parseMyPermissions({
       admin_role: 'onboarding',
