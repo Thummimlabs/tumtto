@@ -111,7 +111,7 @@ import type { QuoteAttachment } from '@/lib/quoteAttachments';
 import { ServiceFormSheet } from '../_components/ServiceFormSheet';
 import { PaymentBreakdown } from '../_components/PaymentBreakdown';
 import { STEPS, stepperProgress } from '@/lib/orderStepper';
-import { paymentLabel, refundablePayments, rejectedCloseIds, type PayRow } from '@/lib/payments';
+import { conceptsOf, paymentLabel, refundablePayments, rejectedCloseIds, type PayRow } from '@/lib/payments';
 import { EmergencyDispatchCard } from '../_components/EmergencyDispatch';
 import { includedSurchargeCents, isEmergency, surchargeLabel } from '@/lib/emergency';
 
@@ -266,6 +266,9 @@ export default function ServicioDetailPage() {
   const totalCents = req.quoted_total_cents ?? quote?.total_cents ?? null;
   const emergency = isEmergency(req);
   const emCfg = getEmergencyConfig();
+  // Modelo base+efectivo: el recargo va en la visita (mismo cálculo que el desglose).
+  const emergencyBadgeCents =
+    req.payment_model === 'base_cash' ? conceptsOf(req).emergencyCents : req.emergency_surcharge_cents;
   const surchargeCents = emergency
     ? includedSurchargeCents({
         emergency_surcharge_cents: req.emergency_surcharge_cents,
@@ -425,8 +428,8 @@ export default function ServicioDetailPage() {
             {emergency && (
               <Badge tone="danger">
                 Emergencia
-                {req.emergency_surcharge_cents != null
-                  ? ` · ${surchargeLabel('fixed', 0, req.emergency_surcharge_cents)}`
+                {emergencyBadgeCents
+                  ? ` · ${surchargeLabel('fixed', 0, emergencyBadgeCents)}`
                   : req.urgent_surcharge_bps
                     ? ` · ${surchargeLabel('percent', req.urgent_surcharge_bps, 0)}`
                     : ''}
