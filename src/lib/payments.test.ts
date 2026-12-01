@@ -344,6 +344,8 @@ describe('modelo de cobro v2: conceptos separados', () => {
     const e = conceptsOf(ord(4017));
     expect(e).toMatchObject({ emergencyCents: 20000, scheduleCents: 6000, scheduleRuleName: 'Nocturno' });
     expect(ord(4017).base_surcharge_cents).toBe(26000);
+    // create_emergency_request deja la columna en 0: manda el recargo de la base.
+    expect(conceptsOf({ ...ord(4017), emergency_surcharge_cents: 0 }).emergencyCents).toBe(20000);
   });
 
   it('cierre por cotización rechazada: solo se cobra la base y el total no suma la cotización', () => {
