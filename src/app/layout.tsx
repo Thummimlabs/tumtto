@@ -35,6 +35,7 @@ export default function RootLayout({
 }) {
   return (
     <html
+      data-scroll-behavior="smooth"
       lang="es-MX"
       className={`${inter.variable} ${manrope.variable} ${mono.variable}`}
       // data-theme lo pone THEME_SCRIPT antes de hidratar.

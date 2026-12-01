@@ -157,6 +157,8 @@ export default function ServicioDetailPage() {
   const canFinance = can('finanzas');
   const canSupport = can('soporte');
   const canEditSvc = canEdit('servicios');
+  // Asignar, reasignar y rechazar: soporte o servicios (editar), igual que las RPC admin_*.
+  const canAssign = canSupport || canEditSvc;
   const [editOpen, setEditOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -358,11 +360,11 @@ export default function ServicioDetailPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {adminRequest && (
-              <Button size="sm" variant="secondary" icon={XCircle} onClick={() => setRejectOpen(true)} disabled={!canSupport}>
+              <Button size="sm" variant="secondary" icon={XCircle} onClick={() => setRejectOpen(true)} disabled={!canAssign}>
                 Rechazar
               </Button>
             )}
-            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setReassignOpen(true)} disabled={!canSupport}>
+            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setReassignOpen(true)} disabled={!canAssign}>
               Asignar técnico
             </Button>
           </div>
@@ -736,7 +738,7 @@ export default function ServicioDetailPage() {
                   variant="secondary"
                   icon={req.technician_id ? UserCog : UserPlus}
                   onClick={() => setReassignOpen(true)}
-                  disabled={terminal || !canSupport || !reassignable}
+                  disabled={terminal || !canAssign || !reassignable}
                   aria-label={
                     !terminal && !reassignable
                       ? `${req.technician_id ? 'Reasignar' : 'Asignar'} no disponible: ${REASSIGN_BLOCKED_TIP}`
