@@ -76,6 +76,9 @@ export default function CatalogoPage() {
   const [creating, setCreating] = useState(false);
   const [included, setIncluded] = useState<Record<string, string[]>>({});
   const { busy, run } = useAction();
+  // Catálogo = configuración del sistema: el resto de roles lo consulta en solo lectura.
+  const { can, canEdit } = useAuth();
+  const canManage = canEdit('configuracion') || can('finanzas');
 
   useEffect(() => setIncluded(readIncluded()), []);
 
@@ -141,9 +144,11 @@ export default function CatalogoPage() {
             >
               Exportar
             </Button>
-            <Button icon={Plus} onClick={() => setCreating(true)}>
-              Nueva categoría
-            </Button>
+            {canManage && (
+              <Button icon={Plus} onClick={() => setCreating(true)}>
+                Nueva categoría
+              </Button>
+            )}
           </>
         }
       />
@@ -184,9 +189,9 @@ export default function CatalogoPage() {
             return (
               <Card
                 key={c.id}
-                hover
-                onClick={() => setEditing(c.id)}
-                className={`animate-up cursor-pointer p-5 ${
+                hover={canManage}
+                onClick={canManage ? () => setEditing(c.id) : undefined}
+                className={`animate-up p-5 ${canManage ? 'cursor-pointer' : ''} ${
                   editing === c.id ? 'border-primary' : ''
                 }`}
               >
@@ -205,7 +210,7 @@ export default function CatalogoPage() {
                   <span onClick={e => e.stopPropagation()}>
                     <Toggle
                       checked={c.is_active}
-                      disabled={busy === `toggle-${c.id}`}
+                      disabled={!canManage || busy === `toggle-${c.id}`}
                       onChange={() => void onToggle(c)}
                       aria-label={`Publicar ${c.name}`}
                     />
