@@ -78,6 +78,7 @@ import {
   shortMoney,
 } from './_components/fin-parts';
 import { CashByTechnician, PaymentsReport, TechnicianCommissions } from './_components/CashPanels';
+import { fetchSettlementPayouts } from '@/lib/data/settlementsStore';
 
 type Tab = 'tx' | 'po' | 'wal' | 'mes' | 'cash' | 'com' | 'svc';
 const TABS: Tab[] = ['tx', 'po', 'wal', 'mes', 'cash', 'com', 'svc'];
@@ -145,6 +146,8 @@ export default function FinanzasPage() {
   // GMV del periodo: una sola definición (RPC admin_report_kpis, la misma de
   // Reportes); los pagos del snapshot solo alimentan la gráfica por día.
   const [kpis, setKpis] = useState<ReportKpis | null>(null);
+  // Pagos de comisión de Liquidaciones (modelo admin_owned) del periodo y el anterior.
+  const [settled, setSettled] = useState<{ paid_at: string; amount_cents: number }[]>([]);
 
   useEffect(() => {
     void loadExtras();
@@ -168,6 +171,9 @@ export default function FinanzasPage() {
     void fetchReportKpis(new Date(b[0].from), new Date(b[b.length - 1].to)).then(
       k => live && setKpis(k),
     );
+    const from = b[0].from;
+    const len = b[b.length - 1].to - from;
+    void fetchSettlementPayouts(new Date(from - len)).then(r => live && setSettled(r));
     return () => {
       live = false;
     };
@@ -186,16 +192,20 @@ export default function FinanzasPage() {
       return t >= a && t < b;
     };
     const ledger = getAllLedger();
-    // Pagado a técnicos: retiros pagados (payout_requests) o, si la tabla no
-    // existe en el entorno, las entradas `payout` del ledger.
+    // Pagado a técnicos: comisiones pagadas en Liquidaciones (admin_owned) más
+    // retiros pagados (payout_requests) o, si la tabla no existe en el entorno,
+    // las entradas `payout` del ledger (modelo anterior).
+    const settledIn = (a: number, b: number) =>
+      settled.filter(p => inWin(p.paid_at, a, b)).reduce((s, p) => s + p.amount_cents, 0);
     const paidOut = (a: number, b: number) =>
-      extras.unavailable.payouts || !extras.loaded
+      settledIn(a, b) +
+      (extras.unavailable.payouts || !extras.loaded
         ? ledger
             .filter(e => e.entry_type === 'payout' && inWin(e.created_at, a, b))
             .reduce((s, e) => s + Math.abs(e.amount_cents), 0)
         : extras.payouts
             .filter(p => p.status === 'paid' && inWin(p.created_at, a, b))
-            .reduce((s, p) => s + p.amount_cents, 0);
+            .reduce((s, p) => s + p.amount_cents, 0));
     // Por cobrar · efectivo: comisión que los técnicos deben por cobros en efectivo.
     const owed = (a: number, b: number) =>
       ledger
@@ -251,7 +261,7 @@ export default function FinanzasPage() {
       })(),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, extras, range]);
+  }, [tick, extras, range, settled]);
 
   const txRows = m.tx.filter(t => method === 'all' || t.method === method);
   const payouts = extras.payouts;
