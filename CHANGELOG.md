@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+- Staff roles follow the permission matrix: «Ver» roles open Clientes, Servicios, Técnicos and Finanzas read-only, without edit actions.
+- Onboarding (KYC edit) can open Técnicos to review KYC.
+- Finanzas (edit) reaches Configuración for deposit accounts; only Configuración or Finanzas (edit) change the catalog.
+- Assign, reassign and reject a request need Servicios (edit) or Soporte, same as the RPCs.
+- Emergency surcharge in a service's payment breakdown is computed from the visit, not from a column that is always 0.
+- «Pagado a técnicos» in Finanzas counts the payouts made from Liquidaciones.
+- `data-scroll-behavior` on `<html>` (Next.js smooth-scroll warning).
+
 ## [1.1.0] - 2026-11-21
 
 ### Added
