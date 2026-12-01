@@ -81,6 +81,7 @@ import {
   useDeferredCommit,
 } from './_components/shared';
 import { ServiceFormSheet } from './_components/ServiceFormSheet';
+import { useAuth } from '@/lib/auth';
 import { ServiceFiltersSheet } from './_components/ServiceFiltersSheet';
 
 const CANCELLABLE = new Set([
@@ -95,6 +96,10 @@ const CANCELLABLE = new Set([
 export default function ServiciosPage() {
   const tick = useTick();
   const router = useRouter();
+  // Ver servicios no basta para crear, editar o cancelar; asignar acepta soporte (backend).
+  const { can, canEdit } = useAuth();
+  const canEditSvc = canEdit('servicios');
+  const canAssign = canEditSvc || can('soporte');
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const [f, setF] = useState<ServiceFilters>(EMPTY_SERVICE_FILTERS);
@@ -518,9 +523,11 @@ export default function ServiciosPage() {
             >
               Exportar
             </Button>
-            <Button icon={Plus} onClick={() => setForm({ open: true, id: null })}>
-              Crear servicio
-            </Button>
+            {canEditSvc && (
+              <Button icon={Plus} onClick={() => setForm({ open: true, id: null })}>
+                Crear servicio
+              </Button>
+            )}
           </>
         }
       />
@@ -594,17 +601,19 @@ export default function ServiciosPage() {
               >
                 Exportar
               </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                icon={Ban}
-                onClick={() => {
-                  cancelWithUndo(selected.map(r => r.id));
-                  clear();
-                }}
-              >
-                Cancelar
-              </Button>
+              {canEditSvc && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  icon={Ban}
+                  onClick={() => {
+                    cancelWithUndo(selected.map(r => r.id));
+                    clear();
+                  }}
+                >
+                  Cancelar
+                </Button>
+              )}
             </>
           )}
           rowMenu={r => [
@@ -613,7 +622,7 @@ export default function ServiciosPage() {
               icon: Eye,
               onSelect: () => router.push(`/servicios/${r.id}`),
             },
-            ...(r.needs_manual
+            ...(r.needs_manual && canAssign
               ? [
                   {
                     label: 'Asignar técnico',
@@ -632,11 +641,15 @@ export default function ServiciosPage() {
                     : []),
                 ]
               : []),
-            {
-              label: 'Editar',
-              icon: Pencil,
-              onSelect: () => setForm({ open: true, id: r.id }),
-            },
+            ...(canEditSvc
+              ? [
+                  {
+                    label: 'Editar',
+                    icon: Pencil,
+                    onSelect: () => setForm({ open: true, id: r.id }),
+                  },
+                ]
+              : []),
             {
               label: 'Copiar ID',
               icon: Copy,
@@ -647,14 +660,18 @@ export default function ServiciosPage() {
                 );
               },
             },
-            'divider',
-            {
-              label: 'Cancelar servicio',
-              icon: Ban,
-              destructive: true,
-              disabled: !CANCELLABLE.has(r.status),
-              onSelect: () => cancelWithUndo([r.id]),
-            },
+            ...(canEditSvc
+              ? [
+                  'divider' as const,
+                  {
+                    label: 'Cancelar servicio',
+                    icon: Ban,
+                    destructive: true,
+                    disabled: !CANCELLABLE.has(r.status),
+                    onSelect: () => cancelWithUndo([r.id]),
+                  },
+                ]
+              : []),
           ]}
           empty={
             rows.length === 0 ? (
@@ -663,9 +680,11 @@ export default function ServiciosPage() {
                 title="Aún no hay servicios"
                 description="Cuando los clientes soliciten servicios aparecerán aquí."
                 action={
-                  <Button icon={Plus} onClick={() => setForm({ open: true, id: null })}>
-                    Crear servicio
-                  </Button>
+                  canEditSvc ? (
+                    <Button icon={Plus} onClick={() => setForm({ open: true, id: null })}>
+                      Crear servicio
+                    </Button>
+                  ) : undefined
                 }
               />
             ) : inbox && counts.sin_asignar === 0 ? (

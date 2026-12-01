@@ -130,7 +130,8 @@ const ROUTES: RouteRule[] = [
   { prefix: '/dashboard', section: 'dashboard', action: 'view' },
   { prefix: '/servicios', section: 'servicios', action: 'view' },
   { prefix: '/asignaciones', section: 'servicios', action: 'view' },
-  { prefix: '/tecnicos', section: 'tecnicos', action: 'view' },
+  // Onboarding (kyc editar) aprueba o rechaza técnicos desde su ficha.
+  { prefix: '/tecnicos', section: 'tecnicos', action: 'view', alsoEdit: ['kyc'] },
   { prefix: '/clientes', section: 'clientes', action: 'view' },
   { prefix: '/inventario', section: 'inventario', action: 'view' },
   { prefix: '/regiones', section: 'regiones', action: 'view' },
@@ -145,7 +146,9 @@ const ROUTES: RouteRule[] = [
   },
   { prefix: '/soporte', section: 'soporte', action: 'view' },
   { prefix: '/reportes', section: 'reportes', action: 'view' },
-  { prefix: '/config', section: 'configuracion', action: 'view' },
+  // Cuentas de depósito, comisión del técnico y recargos viven en Configuración
+  // y el backend los guarda con finanzas editar.
+  { prefix: '/config', section: 'configuracion', action: 'view', alsoEdit: ['finanzas'] },
   { prefix: '/equipo', section: 'equipo', action: 'edit' },
 ];
 

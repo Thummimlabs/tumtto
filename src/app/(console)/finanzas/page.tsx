@@ -78,6 +78,7 @@ import {
   shortMoney,
 } from './_components/fin-parts';
 import { CashByTechnician, PaymentsReport, TechnicianCommissions } from './_components/CashPanels';
+import { fetchSettlementPayouts } from '@/lib/data/settlementsStore';
 
 type Tab = 'tx' | 'po' | 'wal' | 'mes' | 'cash' | 'com' | 'svc';
 const TABS: Tab[] = ['tx', 'po', 'wal', 'mes', 'cash', 'com', 'svc'];
@@ -131,8 +132,10 @@ export default function FinanzasPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
-  const { can } = useAuth();
+  const { can, canView } = useAuth();
+  // Ver basta para entrar (matriz de permisos); las acciones exigen editar.
   const canFinance = can('finanzas');
+  const canSee = canView('finanzas');
   const [range, setRange] = useState<NonNullable<DateRange>>(() => rangePreset('30d')!);
   const [tab, setTab] = useState<Tab>('tx');
   const [method, setMethod] = useState<MethodFilter>('all');
@@ -143,6 +146,8 @@ export default function FinanzasPage() {
   // GMV del periodo: una sola definición (RPC admin_report_kpis, la misma de
   // Reportes); los pagos del snapshot solo alimentan la gráfica por día.
   const [kpis, setKpis] = useState<ReportKpis | null>(null);
+  // Pagos de comisión de Liquidaciones (modelo admin_owned) del periodo y el anterior.
+  const [settled, setSettled] = useState<{ paid_at: string; amount_cents: number }[]>([]);
 
   useEffect(() => {
     void loadExtras();
@@ -166,6 +171,9 @@ export default function FinanzasPage() {
     void fetchReportKpis(new Date(b[0].from), new Date(b[b.length - 1].to)).then(
       k => live && setKpis(k),
     );
+    const from = b[0].from;
+    const len = b[b.length - 1].to - from;
+    void fetchSettlementPayouts(new Date(from - len)).then(r => live && setSettled(r));
     return () => {
       live = false;
     };
@@ -184,16 +192,20 @@ export default function FinanzasPage() {
       return t >= a && t < b;
     };
     const ledger = getAllLedger();
-    // Pagado a técnicos: retiros pagados (payout_requests) o, si la tabla no
-    // existe en el entorno, las entradas `payout` del ledger.
+    // Pagado a técnicos: comisiones pagadas en Liquidaciones (admin_owned) más
+    // retiros pagados (payout_requests) o, si la tabla no existe en el entorno,
+    // las entradas `payout` del ledger (modelo anterior).
+    const settledIn = (a: number, b: number) =>
+      settled.filter(p => inWin(p.paid_at, a, b)).reduce((s, p) => s + p.amount_cents, 0);
     const paidOut = (a: number, b: number) =>
-      extras.unavailable.payouts || !extras.loaded
+      settledIn(a, b) +
+      (extras.unavailable.payouts || !extras.loaded
         ? ledger
             .filter(e => e.entry_type === 'payout' && inWin(e.created_at, a, b))
             .reduce((s, e) => s + Math.abs(e.amount_cents), 0)
         : extras.payouts
             .filter(p => p.status === 'paid' && inWin(p.created_at, a, b))
-            .reduce((s, p) => s + p.amount_cents, 0);
+            .reduce((s, p) => s + p.amount_cents, 0));
     // Por cobrar · efectivo: comisión que los técnicos deben por cobros en efectivo.
     const owed = (a: number, b: number) =>
       ledger
@@ -249,7 +261,7 @@ export default function FinanzasPage() {
       })(),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, extras, range]);
+  }, [tick, extras, range, settled]);
 
   const txRows = m.tx.filter(t => method === 'all' || t.method === method);
   const payouts = extras.payouts;
@@ -263,7 +275,7 @@ export default function FinanzasPage() {
   const payoutsReal = extras.loaded && !extras.unavailable.payouts;
   const labels = m.buckets.map(b => b.label);
 
-  if (!canFinance)
+  if (!canSee)
     return <ErrorPage kind="403" primary={{ label: 'Ir al panel', href: '/dashboard' }} />;
   if (failed)
     return <ErrorPage kind="500" primary={{ label: 'Reintentar', onClick: () => void loadWorld(true) }} />;
@@ -553,7 +565,7 @@ export default function FinanzasPage() {
                 Los técnicos solicitan retiros desde su app · se aprueban aquí (en lote) y se envían por Stripe Connect.
                 Los técnicos con una disputa abierta quedan <b>retenidos</b>: al resolver su última disputa el retiro vuelve a pendientes.
               </p>
-              {payoutsReal && pendingPO.length > 0 && (
+              {canFinance && payoutsReal && pendingPO.length > 0 && (
                 <Button icon={Send} onClick={() => setBatchOpen(true)} disabled={!!busy}>
                   Procesar pendientes ({pendingPO.length})
                 </Button>
@@ -587,7 +599,7 @@ export default function FinanzasPage() {
                       </div>
                       <span className="font-display text-[15px] font-extrabold text-navy tabular">{money(p.amount_cents)}</span>
                       <Badge tone={st.tone}>{st.label}</Badge>
-                      {canRejectPayout(p.status) && (
+                      {canFinance && canRejectPayout(p.status) && (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -600,7 +612,7 @@ export default function FinanzasPage() {
                           Rechazar
                         </Button>
                       )}
-                      {p.status === 'pending' && (
+                      {canFinance && p.status === 'pending' && (
                         <Button
                           size="sm"
                           variant="approve"
@@ -624,7 +636,7 @@ export default function FinanzasPage() {
                           Aprobar
                         </Button>
                       )}
-                      {p.status === 'approved' && (
+                      {canFinance && p.status === 'approved' && (
                         <Button size="sm" icon={Send} loading={busy === `send-${p.id}`} disabled={!!busy} onClick={() => void run(`send-${p.id}`, () => sendPayout(p.id), 'Retiro enviado por Stripe')}>
                           Enviar
                         </Button>

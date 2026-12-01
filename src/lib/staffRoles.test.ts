@@ -100,6 +100,30 @@ describe('rutas', () => {
     });
     expect(canAccessPath(none, '/revision-pagos')).toBe(false);
   });
+  test('configuración admite finanzas editar (cuentas de depósito, comisión, recargos)', () => {
+    const fin = parseMyPermissions({
+      admin_role: 'finanzas',
+      permissions: {
+        finanzas: { view: true, edit: true },
+        configuracion: { view: false, edit: false },
+      },
+    });
+    expect(canAccessPath(fin, '/config')).toBe(true);
+    expect(canAccessPath(soporte, '/config')).toBe(false);
+  });
+  test('técnicos admite kyc editar (onboarding revisa KYC)', () => {
+    const onboarding = parseMyPermissions({
+      admin_role: 'onboarding',
+      permissions: {
+        dashboard: { view: true, edit: false },
+        kyc: { view: true, edit: true },
+        tecnicos: { view: false, edit: false },
+      },
+    });
+    expect(canAccessPath(onboarding, '/tecnicos')).toBe(true);
+    expect(canAccessPath(onboarding, '/tecnicos/abc')).toBe(true);
+    expect(canAccessPath(onboarding, '/clientes')).toBe(false);
+  });
 });
 
 describe('matriz', () => {

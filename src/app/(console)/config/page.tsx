@@ -158,7 +158,9 @@ export default function ConfigPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const router = useRouter();
-  const canConfig = useAuth().canView('configuracion');
+  const { can, canView } = useAuth();
+  // Finanzas (editar) también entra: sus ajustes viven aquí (ver staffRoles).
+  const canConfig = canView('configuracion') || can('finanzas');
   const [active, setActive] = useState<SectionId>('commission');
   // /config?tab=equipo (p. ej. desde la invitación).
   useEffect(() => {

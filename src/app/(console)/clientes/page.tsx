@@ -60,6 +60,7 @@ import {
 } from '../servicios/_components/shared';
 import { ClientFormSheet } from './_components/ClientFormSheet';
 import { ImportButton } from '@/components/import-dialog';
+import { useAuth } from '@/lib/auth';
 
 const TABS: { value: ClientTab; label: string }[] = [
   { value: 'todos', label: 'Todos' },
@@ -78,6 +79,10 @@ const SORTS: { value: ClientSort; label: string }[] = [
 export default function ClientesPage() {
   const tick = useTick();
   const router = useRouter();
+  // Ver clientes no basta para crearlos o editarlos; suspender es de soporte.
+  const { can, canEdit } = useAuth();
+  const canEditClients = canEdit('clientes');
+  const canSuspend = can('soporte');
   useExtras(s => s.clientDocs); // re-render al cargar/revisar comprobantes
   useEffect(() => {
     void loadExtras();
@@ -267,7 +272,7 @@ export default function ClientesPage() {
         description={`${rows.length.toLocaleString('es-MX')} cuentas registradas · ${recurrentPct}% recurrentes`}
         actions={
           <>
-            <ImportButton entity="clientes" />
+            {canEditClients && <ImportButton entity="clientes" />}
             <Button
               variant="secondary"
               icon={Download}
@@ -276,9 +281,11 @@ export default function ClientesPage() {
             >
               Exportar
             </Button>
-            <Button icon={UserPlus} onClick={() => setForm({ open: true, id: null })}>
-              Nuevo cliente
-            </Button>
+            {canEditClients && (
+              <Button icon={UserPlus} onClick={() => setForm({ open: true, id: null })}>
+                Nuevo cliente
+              </Button>
+            )}
           </>
         }
       />
@@ -338,24 +345,32 @@ export default function ClientesPage() {
               icon: Eye,
               onSelect: () => router.push(`/clientes/${r.id}`),
             },
-            {
-              label: 'Editar',
-              icon: Pencil,
-              onSelect: () => setForm({ open: true, id: r.id }),
-            },
-            'divider',
-            r.suspended
-              ? {
-                  label: 'Reactivar cuenta',
-                  icon: RotateCcw,
-                  onSelect: () => void toggleSuspend(r),
-                }
-              : {
-                  label: 'Suspender cuenta',
-                  icon: Ban,
-                  destructive: true,
-                  onSelect: () => void toggleSuspend(r),
-                },
+            ...(canEditClients
+              ? [
+                  {
+                    label: 'Editar',
+                    icon: Pencil,
+                    onSelect: () => setForm({ open: true, id: r.id }),
+                  },
+                ]
+              : []),
+            ...(canSuspend
+              ? [
+                  'divider' as const,
+                  r.suspended
+                    ? {
+                        label: 'Reactivar cuenta',
+                        icon: RotateCcw,
+                        onSelect: () => void toggleSuspend(r),
+                      }
+                    : {
+                        label: 'Suspender cuenta',
+                        icon: Ban,
+                        destructive: true,
+                        onSelect: () => void toggleSuspend(r),
+                      },
+                ]
+              : []),
           ]}
           empty={
             rows.length === 0 ? (

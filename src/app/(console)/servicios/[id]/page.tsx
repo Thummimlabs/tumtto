@@ -111,7 +111,7 @@ import type { QuoteAttachment } from '@/lib/quoteAttachments';
 import { ServiceFormSheet } from '../_components/ServiceFormSheet';
 import { PaymentBreakdown } from '../_components/PaymentBreakdown';
 import { STEPS, stepperProgress } from '@/lib/orderStepper';
-import { paymentLabel, refundablePayments, rejectedCloseIds, type PayRow } from '@/lib/payments';
+import { conceptsOf, paymentLabel, refundablePayments, rejectedCloseIds, type PayRow } from '@/lib/payments';
 import { EmergencyDispatchCard } from '../_components/EmergencyDispatch';
 import { includedSurchargeCents, isEmergency, surchargeLabel } from '@/lib/emergency';
 
@@ -153,9 +153,12 @@ export default function ServicioDetailPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
-  const { can, canView } = useAuth();
+  const { can, canView, canEdit } = useAuth();
   const canFinance = can('finanzas');
   const canSupport = can('soporte');
+  const canEditSvc = canEdit('servicios');
+  // Asignar, reasignar y rechazar: soporte o servicios (editar), igual que las RPC admin_*.
+  const canAssign = canSupport || canEditSvc;
   const [editOpen, setEditOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -266,6 +269,9 @@ export default function ServicioDetailPage() {
   const totalCents = req.quoted_total_cents ?? quote?.total_cents ?? null;
   const emergency = isEmergency(req);
   const emCfg = getEmergencyConfig();
+  // Modelo base+efectivo: el recargo va en la visita (mismo cálculo que el desglose).
+  const emergencyBadgeCents =
+    req.payment_model === 'base_cash' ? conceptsOf(req).emergencyCents : req.emergency_surcharge_cents;
   const surchargeCents = emergency
     ? includedSurchargeCents({
         emergency_surcharge_cents: req.emergency_surcharge_cents,
@@ -354,11 +360,11 @@ export default function ServicioDetailPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {adminRequest && (
-              <Button size="sm" variant="secondary" icon={XCircle} onClick={() => setRejectOpen(true)} disabled={!canSupport}>
+              <Button size="sm" variant="secondary" icon={XCircle} onClick={() => setRejectOpen(true)} disabled={!canAssign}>
                 Rechazar
               </Button>
             )}
-            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setReassignOpen(true)} disabled={!canSupport}>
+            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setReassignOpen(true)} disabled={!canAssign}>
               Asignar técnico
             </Button>
           </div>
@@ -425,16 +431,18 @@ export default function ServicioDetailPage() {
             {emergency && (
               <Badge tone="danger">
                 Emergencia
-                {req.emergency_surcharge_cents != null
-                  ? ` · ${surchargeLabel('fixed', 0, req.emergency_surcharge_cents)}`
+                {emergencyBadgeCents
+                  ? ` · ${surchargeLabel('fixed', 0, emergencyBadgeCents)}`
                   : req.urgent_surcharge_bps
                     ? ` · ${surchargeLabel('percent', req.urgent_surcharge_bps, 0)}`
                     : ''}
               </Badge>
             )}
-            <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
-              Editar
-            </Button>
+            {canEditSvc && (
+              <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
+                Editar
+              </Button>
+            )}
           </div>
         </div>
 
@@ -730,7 +738,7 @@ export default function ServicioDetailPage() {
                   variant="secondary"
                   icon={req.technician_id ? UserCog : UserPlus}
                   onClick={() => setReassignOpen(true)}
-                  disabled={terminal || !canSupport || !reassignable}
+                  disabled={terminal || !canAssign || !reassignable}
                   aria-label={
                     !terminal && !reassignable
                       ? `${req.technician_id ? 'Reasignar' : 'Asignar'} no disponible: ${REASSIGN_BLOCKED_TIP}`
