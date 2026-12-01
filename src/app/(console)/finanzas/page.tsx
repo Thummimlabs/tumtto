@@ -131,8 +131,10 @@ export default function FinanzasPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
-  const { can } = useAuth();
+  const { can, canView } = useAuth();
+  // Ver basta para entrar (matriz de permisos); las acciones exigen editar.
   const canFinance = can('finanzas');
+  const canSee = canView('finanzas');
   const [range, setRange] = useState<NonNullable<DateRange>>(() => rangePreset('30d')!);
   const [tab, setTab] = useState<Tab>('tx');
   const [method, setMethod] = useState<MethodFilter>('all');
@@ -263,7 +265,7 @@ export default function FinanzasPage() {
   const payoutsReal = extras.loaded && !extras.unavailable.payouts;
   const labels = m.buckets.map(b => b.label);
 
-  if (!canFinance)
+  if (!canSee)
     return <ErrorPage kind="403" primary={{ label: 'Ir al panel', href: '/dashboard' }} />;
   if (failed)
     return <ErrorPage kind="500" primary={{ label: 'Reintentar', onClick: () => void loadWorld(true) }} />;
@@ -553,7 +555,7 @@ export default function FinanzasPage() {
                 Los técnicos solicitan retiros desde su app · se aprueban aquí (en lote) y se envían por Stripe Connect.
                 Los técnicos con una disputa abierta quedan <b>retenidos</b>: al resolver su última disputa el retiro vuelve a pendientes.
               </p>
-              {payoutsReal && pendingPO.length > 0 && (
+              {canFinance && payoutsReal && pendingPO.length > 0 && (
                 <Button icon={Send} onClick={() => setBatchOpen(true)} disabled={!!busy}>
                   Procesar pendientes ({pendingPO.length})
                 </Button>
@@ -587,7 +589,7 @@ export default function FinanzasPage() {
                       </div>
                       <span className="font-display text-[15px] font-extrabold text-navy tabular">{money(p.amount_cents)}</span>
                       <Badge tone={st.tone}>{st.label}</Badge>
-                      {canRejectPayout(p.status) && (
+                      {canFinance && canRejectPayout(p.status) && (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -600,7 +602,7 @@ export default function FinanzasPage() {
                           Rechazar
                         </Button>
                       )}
-                      {p.status === 'pending' && (
+                      {canFinance && p.status === 'pending' && (
                         <Button
                           size="sm"
                           variant="approve"
@@ -624,7 +626,7 @@ export default function FinanzasPage() {
                           Aprobar
                         </Button>
                       )}
-                      {p.status === 'approved' && (
+                      {canFinance && p.status === 'approved' && (
                         <Button size="sm" icon={Send} loading={busy === `send-${p.id}`} disabled={!!busy} onClick={() => void run(`send-${p.id}`, () => sendPayout(p.id), 'Retiro enviado por Stripe')}>
                           Enviar
                         </Button>
