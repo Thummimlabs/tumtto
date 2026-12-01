@@ -108,8 +108,9 @@ export default function TecnicoDetailPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
-  const { can, canView } = useAuth();
+  const { can, canView, canEdit } = useAuth();
   const canViewFinance = canView('finanzas');
+  const canEditTech = canEdit('tecnicos');
   const canKyc = can('kyc');
   const canSupport = can('soporte');
   // CURP/RFC/CLABE: solo quien revisa KYC o finanzas.
@@ -265,9 +266,11 @@ export default function TecnicoDetailPage() {
             )}
             {group === 'approved' && (
               <>
-                <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
-                  Editar perfil
-                </Button>
+                {canEditTech && (
+                  <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
+                    Editar perfil
+                  </Button>
+                )}
                 {/* ponytail: no hay RPC de ajuste de cartera (ledger_entries es de
                     solo lectura por API); habilitar cuando exista admin_adjust_wallet. */}
                 <Button

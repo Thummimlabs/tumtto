@@ -153,9 +153,10 @@ export default function ServicioDetailPage() {
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
-  const { can, canView } = useAuth();
+  const { can, canView, canEdit } = useAuth();
   const canFinance = can('finanzas');
   const canSupport = can('soporte');
+  const canEditSvc = canEdit('servicios');
   const [editOpen, setEditOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -435,9 +436,11 @@ export default function ServicioDetailPage() {
                     : ''}
               </Badge>
             )}
-            <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
-              Editar
-            </Button>
+            {canEditSvc && (
+              <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
+                Editar
+              </Button>
+            )}
           </div>
         </div>
 
