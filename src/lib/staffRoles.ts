@@ -130,7 +130,8 @@ const ROUTES: RouteRule[] = [
   { prefix: '/dashboard', section: 'dashboard', action: 'view' },
   { prefix: '/servicios', section: 'servicios', action: 'view' },
   { prefix: '/asignaciones', section: 'servicios', action: 'view' },
-  { prefix: '/tecnicos', section: 'tecnicos', action: 'view' },
+  // Onboarding (kyc editar) aprueba o rechaza técnicos desde su ficha.
+  { prefix: '/tecnicos', section: 'tecnicos', action: 'view', alsoEdit: ['kyc'] },
   { prefix: '/clientes', section: 'clientes', action: 'view' },
   { prefix: '/inventario', section: 'inventario', action: 'view' },
   { prefix: '/regiones', section: 'regiones', action: 'view' },

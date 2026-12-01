@@ -100,6 +100,19 @@ describe('rutas', () => {
     });
     expect(canAccessPath(none, '/revision-pagos')).toBe(false);
   });
+  test('técnicos admite kyc editar (onboarding revisa KYC)', () => {
+    const onboarding = parseMyPermissions({
+      admin_role: 'onboarding',
+      permissions: {
+        dashboard: { view: true, edit: false },
+        kyc: { view: true, edit: true },
+        tecnicos: { view: false, edit: false },
+      },
+    });
+    expect(canAccessPath(onboarding, '/tecnicos')).toBe(true);
+    expect(canAccessPath(onboarding, '/tecnicos/abc')).toBe(true);
+    expect(canAccessPath(onboarding, '/clientes')).toBe(false);
+  });
 });
 
 describe('matriz', () => {
