@@ -90,6 +90,27 @@ export async function fetchTechnicianBalances(): Promise<BalanceRow[] | null> {
   }
 }
 
+/**
+ * Pagos de comisión registrados en Liquidaciones (technician_payouts, sin los
+ * anulados) desde `since`: el «Pagado a técnicos» del modelo admin_owned.
+ * Maqueta o sin permiso: [].
+ */
+export async function fetchSettlementPayouts(
+  since: Date,
+): Promise<{ paid_at: string; amount_cents: number }[]> {
+  if (MOCK) return [];
+  const { data, error } = await supabase
+    .from('technician_payouts')
+    .select('paid_at, amount_cents')
+    .is('voided_at', null)
+    .gte('paid_at', since.toISOString());
+  if (error) {
+    console.warn('[data] technician_payouts', error);
+    return [];
+  }
+  return (data ?? []).map(r => ({ paid_at: r.paid_at, amount_cents: Number(r.amount_cents) }));
+}
+
 /** Detalle de un técnico (technician_settlement_summary). null = no disponible. */
 export async function fetchSettlementSummary(techId: string): Promise<SettlementSummary | null> {
   if (MOCK) {

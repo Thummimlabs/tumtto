@@ -30,6 +30,7 @@ import {
   Textarea,
   Toggle,
 } from '@/components/ds';
+import { useAuth } from '@/lib/auth';
 import { useAction } from '@/components/use-action';
 import {
   addNote,
@@ -77,6 +78,10 @@ export default function ClientDetailPage() {
   useTick();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  // Ver clientes no basta para editarlos; suspender es de soporte.
+  const { can, canEdit } = useAuth();
+  const canEditClient = canEdit('clientes');
+  const canSuspend = can('soporte');
   const ready = useWorldReady();
   const failed = useWorldFailed();
   const { busy, run } = useAction();
@@ -183,13 +188,15 @@ export default function ClientDetailPage() {
           </div>
           {/* Acciones a la derecha del nombre, como en Técnico e Inventario. */}
           <div className="flex flex-wrap gap-2.5">
-          <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
-            Editar
-          </Button>
+          {canEditClient && (
+            <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
+              Editar
+            </Button>
+          )}
           <Button variant="secondary" icon={Send} onClick={() => setMessageOpen(true)}>
             Enviar mensaje
           </Button>
-          {suspended ? (
+          {!canSuspend ? null : suspended ? (
             <Button
               variant="approve"
               icon={RotateCcw}
@@ -275,16 +282,18 @@ export default function ClientDetailPage() {
 
           {tab === 'direcciones' && (
             <div className="flex flex-col gap-2.5">
-              <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={Plus}
-                  onClick={() => setAddrModal({ open: true, addr: null })}
-                >
-                  Agregar dirección
-                </Button>
-              </div>
+              {canEditClient && (
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={Plus}
+                    onClick={() => setAddrModal({ open: true, addr: null })}
+                  >
+                    Agregar dirección
+                  </Button>
+                </div>
+              )}
               {addresses.length === 0 && (
                 <EmptyState compact kind="first-use" title="Sin direcciones guardadas" />
               )}
@@ -308,22 +317,26 @@ export default function ClientDetailPage() {
                         .join(', ')}
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={Pencil}
-                    onClick={() => setAddrModal({ open: true, addr: a })}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={Trash2}
-                    onClick={() => setAddrDelete(a)}
-                  >
-                    Eliminar
-                  </Button>
+                  {canEditClient && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={Pencil}
+                        onClick={() => setAddrModal({ open: true, addr: a })}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={Trash2}
+                        onClick={() => setAddrDelete(a)}
+                      >
+                        Eliminar
+                      </Button>
+                    </>
+                  )}
                 </div>
               ))}
             </div>

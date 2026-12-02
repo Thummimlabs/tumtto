@@ -272,7 +272,9 @@ export interface PaymentSummary {
 export function conceptsOf(order: PayOrder, rejected = false): Concepts {
   const visit = order.base_fee_cents ?? 0;
   const schedule = order.schedule_surcharge_cents ?? 0;
-  const emergency = order.emergency_surcharge_cents ?? 0;
+  // Igual que get_order_payment_summary: el recargo de la base menos el de horario
+  // (create_emergency_request deja emergency_surcharge_cents en 0).
+  const emergency = Math.max((order.base_surcharge_cents ?? 0) - schedule, 0);
   const quote = rejected ? 0 : (order.quoted_total_cents ?? 0);
   return {
     visitCents: visit,
